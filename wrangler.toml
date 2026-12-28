@@ -8,7 +8,7 @@ preview_urls = false
 
 [durable_objects]
 bindings = [
-  # Offload CPU-heavy endpoints to Durable Objects 
+  # Offload CPU-heavy endpoints to Durable Objects
   # (100,000 requests, 13,000 GB-s duration / day in free plan),
   # while keeping the main Worker fast for the rest.
   #
@@ -55,6 +55,7 @@ html_handling = "auto-trailing-slash"
 run_worker_first = ["/api/*", "/identity/*", "/notifications/*"]
 
 [vars]
+ALLOWED_EMAILS = "info@sammosna.it,dimitrimasella@gmail.com,mircoandreatta@gmail.com"
 # Base URL for the worker, used for generating up/down URLs for files.
 # If not set, the base URL will be extracted from the incoming request.
 # BASE_URL = "https://vault.example.com"
@@ -112,7 +113,7 @@ crons = ["0 3 * * *"]
 [[d1_databases]]
 binding = "vault1"
 database_name = "vault1"
-database_id = "${D1_DATABASE_ID}"
+database_id = "f0ee7bcb-7308-4406-90a3-790374923301"
 migrations_dir = "migrations"
 
 # R2 bucket for file attachments (optional, requires credit card)
@@ -128,6 +129,7 @@ migrations_dir = "migrations"
 # If R2 is not configured, KV will be used for attachments.
 [[kv_namespaces]]
 binding = "ATTACHMENTS_KV"
+id = "2789b99cd04e48738cdc83f6b0491d90"
 
 [env.dev]
 name = "warden-worker-dev"
