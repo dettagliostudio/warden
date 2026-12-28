@@ -85,9 +85,8 @@ if [ ! -d public/web-vault ]; then
 fi
 # Drop source maps to satisfy Cloudflare's per-file static asset size limit.
 find public/web-vault -type f -name '*.map' -delete
-# Apply the lightweight UI override.
-mkdir -p public/web-vault/css/
-cp public/css/vaultwarden.css public/web-vault/css/
+# Apply the UI overrides and the Dettaglio Studio theme.
+bash scripts/apply-web-vault-overrides.sh
 echo "Frontend ready in public/web-vault"
 
 # ---------------------------------------------------------------------------

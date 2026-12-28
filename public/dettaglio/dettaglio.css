@@ -1,0 +1,911 @@
+/*
+  Dettaglio Studio theme for the bundled web vault.
+
+  Loaded after css/vaultwarden.css by scripts/apply-web-vault-overrides.sh.
+  Never edit public/web-vault/ by hand: it is downloaded again at every build.
+
+  How it works:
+  - The web vault takes nearly all of its colours from CSS variables, so sections
+    1-2 remap those variables to black, white and bordeaux for both themes.
+  - Sections 3 onwards restyle components. They hook onto component attributes
+    (bitbutton, bittypography, ...) and tag names (bit-card, bit-dialog, ...),
+    which are far more stable across web vault releases than generated classes.
+
+  Greys are the design system's transparencies, flattened over the background,
+  because many of the app's variables only accept opaque RGB triplets.
+*/
+
+/* ---------------------------------------------------------------- 0. Fonts */
+
+@font-face {
+  font-family: "Archivo";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/archivo-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Archivo";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/archivo-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+19D, U+1A0-1A1, U+1AF-1B0, U+1C4-1D4, U+1E6-1E7, U+1EA-1EB, U+218-21B, U+1E80-1E85, U+1E9E, U+1EF2-1EF9;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/ibm-plex-mono-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1D4, U+218-21B, U+1E80-1E85, U+1E9E, U+1EF2-1EF9;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/ibm-plex-mono-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1D4, U+218-21B, U+1E80-1E85, U+1E9E, U+1EF2-1EF9;
+}
+
+/* --------------------------------------------------------------- 1. Tokens */
+
+:root {
+  /* brand */
+  --ds-black: #161616;
+  --ds-white: #f2f2f2;
+  --ds-bordeaux: #a63348;
+  --ds-bordeaux-text: #cd5b70;
+  --ds-coal: #101010;
+  --ds-coal-soft: #1f1f1f;
+
+  --ds-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --ds-mono: "IBM Plex Mono", Menlo, Consolas, monospace;
+
+  --ds-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-fast: 160ms;
+
+  --font-sans: var(--ds-sans);
+  --font-mono: var(--ds-mono);
+
+  /* light theme */
+  color-scheme: light;
+  --ds-bg: var(--ds-white);
+  --ds-surface: var(--ds-white);
+  --ds-text: var(--ds-black);
+  --ds-text-2: #4f4f4f; /* black 74% */
+  --ds-text-3: #6a6a6a; /* black 62% */
+  --ds-line: #cfcfcf; /* black 16% */
+  --ds-line-strong: #a7a7a7; /* black 34% */
+  --ds-hover: rgb(22 22 22 / 0.07);
+  --ds-accent: var(--ds-bordeaux);
+
+  --ds-bg-rgb: 242 242 242;
+  --ds-text-rgb: 22 22 22;
+  --ds-text-2-rgb: 79 79 79;
+  --ds-text-3-rgb: 106 106 106;
+  --ds-line-rgb: 207 207 207;
+  --ds-line-strong-rgb: 167 167 167;
+  --ds-accent-rgb: 166 51 72;
+}
+
+.theme_dark {
+  color-scheme: dark;
+  --ds-bg: var(--ds-black);
+  --ds-surface: var(--ds-coal-soft);
+  --ds-text: var(--ds-white);
+  --ds-text-2: #c2c2c2; /* white 78% */
+  --ds-text-3: #9e9e9e; /* white 62% */
+  --ds-line: #3e3e3e; /* white 18% */
+  --ds-line-strong: #616161; /* white 34% */
+  --ds-hover: rgb(242 242 242 / 0.09);
+  --ds-accent: var(--ds-bordeaux-text);
+
+  --ds-bg-rgb: 22 22 22;
+  --ds-text-rgb: 242 242 242;
+  --ds-text-2-rgb: 194 194 194;
+  --ds-text-3-rgb: 158 158 158;
+  --ds-line-rgb: 62 62 62;
+  --ds-line-strong-rgb: 97 97 97;
+  --ds-accent-rgb: 205 91 112;
+}
+
+/* ----------------------------------------- 2. Web vault variables -> tokens */
+
+:root,
+.theme_dark {
+  /* legacy triplets */
+  --color-transparent-hover: var(--ds-hover);
+  --color-shadow: var(--ds-line-rgb);
+  --color-background: var(--ds-bg-rgb);
+  --color-background-alt: var(--ds-bg-rgb);
+  --color-background-alt2: 22 22 22;
+  --color-background-alt3: 22 22 22;
+  --color-background-alt4: 16 16 16;
+  --color-primary-100: var(--ds-line-rgb);
+  --color-primary-300: var(--ds-line-strong-rgb);
+  --color-primary-600: var(--ds-accent-rgb);
+  --color-primary-700: var(--ds-text-rgb);
+  --color-secondary-100: var(--ds-line-rgb);
+  --color-secondary-300: var(--ds-line-strong-rgb);
+  --color-secondary-500: var(--ds-text-3-rgb);
+  --color-secondary-600: var(--ds-text-3-rgb);
+  --color-secondary-700: var(--ds-text-2-rgb);
+  --color-info-100: var(--ds-bg-rgb);
+  --color-info-600: var(--ds-text-rgb);
+  --color-info-700: var(--ds-text-rgb);
+  --color-warning-100: var(--ds-bg-rgb);
+  --color-warning-600: var(--ds-text-rgb);
+  --color-warning-700: var(--ds-text-rgb);
+  --color-danger-100: var(--ds-bg-rgb);
+  --color-danger-600: var(--ds-accent-rgb);
+  --color-danger-700: var(--ds-accent-rgb);
+  --color-success-100: var(--ds-bg-rgb);
+  --color-success-600: var(--ds-text-rgb);
+  --color-success-700: var(--ds-text-rgb);
+  --color-notification-100: var(--ds-bg-rgb);
+  --color-notification-600: 166 51 72;
+  --color-text-main: var(--ds-text-rgb);
+  --color-text-muted: var(--ds-text-3-rgb);
+  --color-text-contrast: var(--ds-bg-rgb);
+  --color-text-alt2: 242 242 242;
+  --color-text-code: var(--ds-accent-rgb);
+  --color-hover-default: var(--ds-hover);
+  --color-hover-contrast: rgb(242 242 242 / 0.12);
+  --color-marketing-logo: var(--ds-text-rgb);
+  --color-bw-blue: var(--ds-text-rgb);
+  --tw-ring-offset-color: var(--ds-bg);
+
+  /* line-art illustrations */
+  --color-illustration-outline: var(--ds-text-rgb);
+  --color-illustration-bg-primary: var(--ds-bg-rgb);
+  --color-illustration-bg-secondary: var(--ds-line-rgb);
+  --color-illustration-bg-tertiary: var(--ds-bg-rgb);
+  --color-illustration-tertiary: var(--ds-accent-rgb);
+  --color-illustration-logo: var(--ds-text-rgb);
+
+  /* the few primitives used directly by utilities */
+  --color-white: var(--ds-white);
+  --color-black: var(--ds-black);
+  --color-white-rgb: 242, 242, 242;
+  --color-black-rgb: 22, 22, 22;
+  --color-gray-400-rgb: 158, 158, 158;
+  --color-gray-700: #3e3e3e;
+  --color-gray-950-rgb: 16, 16, 16;
+  --color-brand-600: var(--ds-bordeaux);
+  --color-brand-950: var(--ds-black);
+  --color-brand-950-rgb: 22, 22, 22;
+
+  /* foreground */
+  --color-fg-white: var(--ds-white);
+  --color-fg-dark: var(--ds-black);
+  --color-fg-contrast: var(--ds-bg);
+  --color-fg-contrast-strong: var(--ds-bg);
+  --color-fg-heading: var(--ds-text);
+  --color-fg-body: var(--ds-text-2);
+  --color-fg-body-subtle: var(--ds-text-3);
+  --color-fg-inactive: var(--ds-text-3);
+  --color-fg-brand-soft: var(--ds-accent);
+  --color-fg-brand: var(--ds-accent);
+  --color-fg-brand-strong: var(--ds-text);
+  --color-fg-success: var(--ds-text);
+  --color-fg-success-strong: var(--ds-text);
+  --color-fg-danger: var(--ds-accent);
+  --color-fg-danger-strong: var(--ds-accent);
+  --color-fg-warning: var(--ds-text);
+  --color-fg-warning-strong: var(--ds-text);
+  --color-fg-sensitive: var(--ds-accent);
+  --color-fg-accent-primary-soft: var(--ds-text-3);
+  --color-fg-accent-primary: var(--ds-text);
+  --color-fg-accent-primary-strong: var(--ds-text);
+  --color-fg-accent-secondary-soft: var(--ds-text-3);
+  --color-fg-accent-secondary: var(--ds-text);
+  --color-fg-accent-secondary-strong: var(--ds-text);
+  --color-fg-accent-tertiary-soft: var(--ds-text-3);
+  --color-fg-accent-tertiary: var(--ds-text);
+  --color-fg-accent-tertiary-strong: var(--ds-text);
+
+  /* background */
+  --color-bg-white: var(--ds-white);
+  --color-bg-dark: var(--ds-black);
+  --color-bg-primary: var(--ds-bg);
+  --color-bg-secondary: var(--ds-bg);
+  --color-bg-tertiary: var(--ds-bg);
+  --color-bg-quaternary: var(--ds-line);
+  --color-bg-inactive: transparent;
+  --color-bg-gray: var(--ds-text-3);
+  --color-bg-gray-strong: var(--ds-text-2);
+  --color-bg-contrast-soft: var(--ds-text-2);
+  --color-bg-contrast: var(--ds-text);
+  --color-bg-contrast-strong: var(--ds-text);
+  --color-bg-brand-softer: transparent;
+  --color-bg-brand-soft: var(--ds-hover);
+  --color-bg-brand-medium: var(--ds-line);
+  --color-bg-brand: var(--ds-text);
+  --color-bg-brand-strong: var(--ds-text-2);
+  --color-bg-brand-stronger: var(--ds-text);
+  --color-bg-success-soft: transparent;
+  --color-bg-success-medium: var(--ds-line);
+  --color-bg-success: var(--ds-text);
+  --color-bg-success-strong: var(--ds-text-2);
+  --color-bg-danger-soft: transparent;
+  --color-bg-danger-medium: var(--ds-line);
+  --color-bg-danger: var(--ds-bordeaux);
+  --color-bg-danger-strong: var(--ds-bordeaux);
+  --color-bg-warning-soft: transparent;
+  --color-bg-warning-medium: var(--ds-line);
+  --color-bg-warning: var(--ds-text-3);
+  --color-bg-warning-strong: var(--ds-text-2);
+  --color-bg-accent-primary-soft: transparent;
+  --color-bg-accent-primary-medium: var(--ds-line);
+  --color-bg-accent-primary: var(--ds-text);
+  --color-bg-accent-primary-strong: var(--ds-text);
+  --color-bg-accent-secondary-soft: transparent;
+  --color-bg-accent-secondary-medium: var(--ds-line);
+  --color-bg-accent-secondary: var(--ds-text);
+  --color-bg-accent-tertiary-soft: transparent;
+  --color-bg-accent-tertiary-medium: var(--ds-line);
+  --color-bg-accent-tertiary: var(--ds-text);
+  --color-bg-avatar-teal: var(--ds-bordeaux);
+  --color-bg-avatar-teal-hover: var(--ds-bordeaux);
+  --color-bg-avatar-coral: var(--ds-bordeaux);
+  --color-bg-avatar-coral-hover: var(--ds-bordeaux);
+  --color-bg-avatar-brand: var(--ds-bordeaux);
+  --color-bg-avatar-brand-hover: var(--ds-bordeaux);
+  --color-bg-avatar-green: var(--ds-bordeaux);
+  --color-bg-avatar-green-hover: var(--ds-bordeaux);
+  --color-bg-avatar-purple: var(--ds-bordeaux);
+  --color-bg-avatar-purple-hover: var(--ds-bordeaux);
+  --color-bg-hover: var(--ds-hover);
+  --color-bg-hover-contrast: rgb(242 242 242 / 0.12);
+  --color-bg-overlay: rgb(16 16 16 / 0.72);
+
+  /* border */
+  --color-border-muted: var(--ds-line);
+  --color-border-light: var(--ds-line);
+  --color-border-base: var(--ds-line);
+  --color-border-strong: var(--ds-text-3);
+  --color-border-stronger: var(--ds-text);
+  --color-border-buffer: var(--ds-bg);
+  --color-border-brand-soft: var(--ds-line-strong);
+  --color-border-brand: var(--ds-text);
+  --color-border-brand-strong: var(--ds-text);
+  --color-border-success-soft: var(--ds-line-strong);
+  --color-border-success: var(--ds-text);
+  --color-border-success-strong: var(--ds-text);
+  --color-border-danger-soft: var(--ds-accent);
+  --color-border-danger: var(--ds-accent);
+  --color-border-danger-strong: var(--ds-accent);
+  --color-border-warning-soft: var(--ds-line-strong);
+  --color-border-warning: var(--ds-text);
+  --color-border-warning-strong: var(--ds-text);
+  --color-border-accent-primary-soft: var(--ds-line-strong);
+  --color-border-accent-primary: var(--ds-text);
+  --color-border-accent-secondary-soft: var(--ds-line-strong);
+  --color-border-accent-secondary: var(--ds-text);
+  --color-border-accent-tertiary-soft: var(--ds-line-strong);
+  --color-border-accent-tertiary: var(--ds-text);
+  --color-border-focus: var(--ds-accent);
+  --color-border-focus-contrast: var(--ds-accent);
+
+  /* the side nav is black in both themes */
+  --color-nav-fg-primary: var(--ds-white);
+  --color-nav-fg-secondary: var(--ds-white);
+  --color-nav-bg-primary: var(--ds-black);
+  --color-nav-bg-secondary: var(--ds-black);
+  --color-nav-bg-primary-strong: var(--ds-black);
+  --color-nav-bg-secondary-strong: var(--ds-black);
+  --color-nav-bg-primary-hover: var(--ds-white);
+  --color-nav-bg-secondary-hover: var(--ds-white);
+  --color-nav-bg-primary-hover-strong: var(--ds-white);
+  --color-nav-bg-secondary-hover-strong: var(--ds-white);
+  --color-nav-border-primary: #3e3e3e;
+  --color-nav-border-secondary: #3e3e3e;
+  --color-nav-border-primary-focus: var(--ds-bordeaux-text);
+  --color-nav-border-secondary-focus: var(--ds-bordeaux-text);
+}
+
+/* ------------------------------------------------- 3. Shape, type and focus */
+
+/* Square corners and no shadows everywhere; pills and dots opt back in below. */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-shadow-colored: 0 0 #0000 !important;
+  --tw-drop-shadow: none !important;
+}
+
+[bitbutton],
+[bitbadge],
+bit-badge,
+bit-berry,
+bit-avatar,
+bit-avatar *,
+button[bit-avatar],
+input[type="radio"],
+input[type="radio"]::before,
+bit-switch *,
+.tw-rounded-full {
+  border-radius: 999px !important;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--ds-sans);
+}
+
+::selection {
+  background: var(--ds-text) !important;
+  color: var(--ds-bg) !important;
+}
+
+:focus-visible:not(main):not([tabindex="-1"]):not(input):not(textarea) {
+  outline: 2px solid var(--ds-accent) !important;
+  outline-offset: 3px !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+#main-content:focus,
+#main-content:focus-visible {
+  outline: none !important;
+}
+
+h1[bittypography],
+auth-anon-layout h1,
+bit-landing-hero h1,
+main > h1 {
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+app-header h1[bittypography] {
+  font-size: clamp(32px, 4vw, 56px) !important;
+}
+
+/* keep accents on capitals from being clipped by the truncating wrapper */
+app-header h1[bittypography] > .tw-truncate {
+  padding-block: 0.12em;
+}
+
+/* one accent per title: the closing full stop (hidden from screen readers) */
+app-header h1[bittypography] > .tw-truncate::after,
+bit-landing-hero h1::after {
+  content: ".";
+  content: "." / "";
+  margin-inline-start: -0.2em; /* swallow the template's trailing space */
+  color: var(--ds-accent);
+}
+
+main h2:not(bit-section-header h2),
+h2[bittypography],
+h3[bittypography],
+[bitdialogtitlecontainer] {
+  font-weight: 900 !important;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+/* Section headings: mono label over a hairline. */
+bit-section-header {
+  padding-inline: 0 !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--ds-line);
+}
+
+bit-section-header :is(h2, h3, h4, h5, h6)[bittypography],
+h5[bittypography],
+h6[bittypography] {
+  font: 600 12px/1.35 var(--ds-mono) !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tw-font-mono,
+code,
+bit-color-password {
+  font-family: var(--ds-mono) !important;
+}
+
+/* ------------------------------------------------------------- 4. Buttons */
+
+[bitbutton] {
+  font-family: var(--ds-mono) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition:
+    background-color var(--ds-fast) var(--ds-ease),
+    color var(--ds-fast) var(--ds-ease) !important;
+}
+
+[bitbutton]:is(.tw-bg-bg-brand, .tw-bg-bg-danger, .tw-bg-bg-secondary) {
+  padding-inline: 20px !important;
+}
+
+/* primary: solid pill that empties on hover */
+[bitbutton].tw-bg-bg-brand:hover:not([aria-disabled="true"]) {
+  background-color: transparent !important;
+  border-color: var(--ds-text) !important;
+  color: var(--ds-text) !important;
+}
+
+/* secondary: outlined pill that fills on hover */
+[bitbutton]:is(.tw-bg-bg-secondary, .tw-bg-bg-warning) {
+  background-color: transparent !important;
+  border-color: var(--ds-text) !important;
+  color: var(--ds-text) !important;
+}
+
+[bitbutton]:is(.tw-bg-bg-secondary, .tw-bg-bg-warning):hover:not([aria-disabled="true"]) {
+  background-color: var(--ds-text) !important;
+  color: var(--ds-bg) !important;
+}
+
+/* danger */
+[bitbutton].tw-bg-bg-danger,
+.tw-bg-bg-danger {
+  color: var(--ds-white) !important;
+}
+
+[bitbutton][aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+[bitbutton].tw-bg-bg-brand[aria-disabled="true"] {
+  background-color: var(--ds-text) !important;
+  color: var(--ds-bg) !important;
+}
+
+[bitlink] {
+  text-underline-offset: 3px;
+}
+
+/* segmented choice: square cells, the chosen one is inverted */
+bit-toggle label[for] {
+  border-color: var(--ds-line-strong) !important;
+  background: transparent !important;
+  color: var(--ds-text) !important;
+  font: 600 12px/1.4 var(--ds-mono) !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+bit-toggle input:checked + label[for],
+bit-toggle label[for]:hover {
+  background: var(--ds-text) !important;
+  color: var(--ds-bg) !important;
+}
+
+/* The app picks avatar colours in JS: only bordeaux belongs to the palette,
+   so the colour picker is hidden too. */
+bit-avatar {
+  --avatar-bg: var(--ds-bordeaux) !important;
+  --avatar-bg-hover: var(--ds-bordeaux) !important;
+}
+
+app-profile dynamic-avatar ~ button {
+  display: none !important;
+}
+
+/* -------------------------------------------------- 5. Badges and callouts */
+
+[bitbadge],
+bit-badge {
+  font-family: var(--ds-mono) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding-inline: 10px !important;
+}
+
+bit-callout > aside,
+bit-banner > div {
+  border-width: 1px !important;
+  border-color: var(--ds-line-strong) !important;
+}
+
+bit-callout > aside.tw-border-border-danger-soft {
+  border-color: var(--ds-accent) !important;
+}
+
+/* -------------------------------------------------------------- 6. Fields */
+
+bit-form-field label,
+bit-form-field bit-label {
+  font-family: var(--ds-mono);
+  font-weight: 600 !important;
+}
+
+/* No box: transparent field with only the bottom line. */
+[bitfieldcontainer] {
+  background: transparent !important;
+  border-width: 0 0 1px !important;
+}
+
+[bitfieldcontainer]:focus-within {
+  border-color: var(--ds-accent) !important;
+  box-shadow: 0 1px 0 0 var(--ds-accent) !important;
+  outline: none !important;
+}
+
+[bitfieldcontainer].tw-ring-1 {
+  box-shadow: 0 1px 0 0 var(--ds-accent) !important;
+}
+
+[bitfieldcontainer] [data-default-content] {
+  padding-inline-start: 0 !important;
+}
+
+[bitfieldcontainer] :is(input, textarea, .ng-value-label, .ng-placeholder) {
+  font-family: var(--ds-mono) !important;
+}
+
+[bitfieldcontainer] .ng-select-container,
+[bitfieldcontainer] .ng-value-container {
+  background: transparent !important;
+  padding-inline-start: 0 !important;
+}
+
+bit-hint,
+bit-error {
+  font-family: var(--ds-mono);
+  font-size: 12px !important;
+}
+
+/* ---------------------------------------------------- 7. Cards and dialogs */
+
+bit-card,
+bit-base-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 2px solid var(--ds-accent) !important;
+  padding: 16px 0 0 !important;
+}
+
+/* the section header already draws the line above its card */
+bit-section bit-card,
+section:has(bit-section-header) bit-card {
+  border-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+bit-landing-card > bit-base-card[class] {
+  border-radius: 0 !important;
+}
+
+/* body and footer have their own background: let the surface show through */
+:is(bit-dialog, [bit-dialog]) > section > :is(div, header, footer) {
+  background: transparent !important;
+}
+
+bit-toast > div {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-line-strong) !important;
+}
+
+bit-dialog > section,
+[bit-dialog] > section,
+bit-simple-dialog,
+bit-simple-dialog > div {
+  background-color: var(--ds-surface) !important;
+  border-color: var(--ds-line-strong) !important;
+}
+
+/* Bordeaux text is too faint on #1F1F1F: small text falls back to white there. */
+.theme_dark :is(bit-dialog, [bit-dialog], bit-simple-dialog, bit-toast) {
+  --color-fg-brand: var(--ds-text);
+  --color-fg-danger: var(--ds-text);
+  --color-fg-danger-strong: var(--ds-text);
+  --color-primary-600: var(--ds-text-rgb);
+  --color-danger-600: var(--ds-text-rgb);
+  --color-text-code: var(--ds-text-rgb);
+}
+
+/* -------------------------------------------------------------- 8. Tables */
+
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+table th,
+table th button:not([biticonbutton]) {
+  font-family: var(--ds-mono) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Item names stay in the text colour, so bordeaux keeps marking what matters. */
+table td [bitlink] {
+  color: var(--ds-text) !important;
+}
+
+table td [bitlink]:hover {
+  color: var(--ds-accent) !important;
+}
+
+/* ------------------------------------------------------ 9. Side navigation */
+
+#bit-side-nav {
+  counter-reset: ds-nav;
+  border-right: 1px solid var(--color-nav-border-primary);
+}
+
+#bit-side-nav bit-nav-item:not(bit-nav-logo bit-nav-item):not([role="group"] bit-nav-item) {
+  counter-increment: ds-nav;
+}
+
+#bit-side-nav [data-testid="nav-item-container"] {
+  transition: background-color var(--ds-fast) var(--ds-ease);
+}
+
+#bit-side-nav a[data-fvw] span.tw-truncate,
+#bit-side-nav button[data-fvw] span.tw-truncate {
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+/* expanded nav: number instead of icon (icons stay when it is collapsed) */
+#bit-side-nav [data-fvw] > div:has(> bit-icon + span.tw-truncate)::before {
+  content: counter(ds-nav, decimal-leading-zero);
+  font: 600 11px/1 var(--ds-mono);
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+  width: 20px;
+}
+
+#bit-side-nav [data-fvw] > div:has(> bit-icon + span.tw-truncate) > bit-icon {
+  display: none !important;
+}
+
+#bit-side-nav [role="group"] a[data-fvw] span.tw-truncate {
+  font: 400 13px/1.4 var(--ds-mono);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* current page: number and title in bordeaux */
+#bit-side-nav [data-testid="nav-item-container"]:has([aria-current="page"]) [data-fvw] {
+  color: var(--ds-bordeaux-text) !important;
+}
+
+#bit-side-nav [aria-current="page"] > div::before {
+  opacity: 1 !important;
+}
+
+/* hover inverts the row */
+#bit-side-nav [data-testid="nav-item-container"]:hover :is([data-fvw], button) {
+  color: var(--ds-black) !important;
+}
+
+/* keyboard focus: outline only, no fill */
+#bit-side-nav [data-testid="nav-item-container"].tw-ring:not(:hover) {
+  background: var(--ds-black) !important;
+  box-shadow: none !important;
+}
+
+#bit-side-nav button:hover {
+  color: var(--ds-black) !important;
+}
+
+/* -------------------------------------------------------- 10. Vault filters */
+
+app-vault-filter > div,
+[data-testid="filters"] {
+  border: 0 !important;
+}
+
+[data-testid="filters-header"] {
+  padding: 0 0 8px !important;
+  background: transparent !important;
+  border-bottom: 1px solid var(--ds-line) !important;
+  font: 600 12px/1.6 var(--ds-mono) !important;
+  letter-spacing: 0.12em;
+}
+
+[data-testid="filters-body"] {
+  padding: 16px 0 !important;
+}
+
+.filter-heading h3 {
+  font: 600 12px/1.6 var(--ds-mono) !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ----------------------------------------------------- 11. Logo and landing */
+
+/* Header symbol, one solid colour, never recoloured. */
+img.new-logo-themed {
+  width: 40px !important;
+  height: 40px;
+}
+
+.theme_light img.new-logo-themed {
+  content: url("images/simbolo-nero.svg");
+}
+
+.theme_dark img.new-logo-themed {
+  content: url("images/simbolo-bianco.svg");
+}
+
+bit-landing-header header > a,
+bit-nav-logo a {
+  width: auto !important;
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  color: var(--ds-text);
+  text-decoration: none !important;
+}
+
+bit-nav-logo a {
+  color: var(--ds-white);
+}
+
+bit-landing-header header > a > bit-svg,
+bit-nav-logo a > *,
+bit-nav-logo a::after {
+  display: none !important;
+}
+
+bit-landing-header header > a::before,
+bit-nav-logo a::before {
+  content: "" !important;
+  flex: none;
+  display: block;
+  width: 28px !important;
+  height: 28px !important;
+  background: url("images/simbolo-nero.svg") center / contain no-repeat !important;
+}
+
+.theme_dark bit-landing-header header > a::before,
+bit-nav-logo a::before {
+  background-image: url("images/simbolo-bianco.svg") !important;
+}
+
+bit-landing-header header > a::after,
+bit-nav-logo > div > a::after,
+bit-nav-logo > a::after {
+  content: "Dettaglio Studio";
+  display: block !important;
+  font: 600 12px/1.35 var(--ds-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Landing pages: left-aligned heading, no stock illustrations. */
+bit-landing-hero bit-svg,
+bit-landing-layout > div > main ~ div,
+bit-landing-layout > div > div:has(> bit-svg) {
+  display: none !important;
+}
+
+bit-landing-hero > div {
+  text-align: left !important;
+}
+
+bit-landing-hero h1[class] {
+  font-size: clamp(36px, 6vw, 64px) !important;
+}
+
+/* static 404 page */
+main.tw-max-w-3xl ~ div {
+  display: none !important;
+}
+
+.tw-btn-secondary {
+  padding: 10px 20px;
+  border: 1px solid var(--ds-text);
+  border-radius: 999px !important;
+  color: var(--ds-text) !important;
+  font: 600 12px/1.4 var(--ds-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tw-btn-secondary:hover {
+  background: var(--ds-text) !important;
+  color: var(--ds-bg) !important;
+}
+
+bit-landing-footer footer {
+  font-family: var(--ds-mono);
+  color: var(--ds-text-3);
+}
+
+/* ------------------------------------------------------------- 12. Phones */
+
+/* The override script sets a real mobile viewport; upstream forces 1010px. */
+@media (max-width: 767px) {
+  #main-content {
+    min-width: 0 !important;
+    padding-inline: 18px !important;
+  }
+
+  #main-content bit-header > header {
+    margin-inline: -18px !important;
+    padding-inline: 18px !important;
+  }
+
+  /* title on its own line, actions below */
+  #main-content bit-header > header > div:first-child {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  #main-content bit-header > header > div:first-child > div:first-child {
+    flex-basis: 100%;
+  }
+
+  #main-content bit-header > header > div:first-child > div:last-child {
+    margin-inline-start: 0 !important;
+  }
+
+  /* filters above the list instead of beside it */
+  #main-content div:has(> div > app-vault-filter) {
+    flex-direction: column;
+    gap: 24px;
+    margin-inline: 0 !important;
+  }
+
+  #main-content div:has(> div > app-vault-filter) > div {
+    max-width: none !important;
+    padding-inline: 0 !important;
+  }
+
+  bit-accordion bit-badge {
+    display: none !important;
+  }
+}
+
+/* Below 448px the app reserves no room for the closed nav, which leaves no way
+   to open it: keep the icon rail visible. */
+@media (max-width: 447px) {
+  bit-layout > div:has(#main-content) {
+    grid-template-columns: 56px minmax(0, 1fr) 0 !important;
+  }
+
+  #bit-side-nav:has(button[aria-controls="bit-side-nav"][aria-expanded="false"]) {
+    width: 56px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

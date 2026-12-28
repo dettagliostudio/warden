@@ -95,9 +95,10 @@ The frontend is bundled with the Worker using [Cloudflare Workers Static Assets]
 - No separate Pages deployment or domain configuration needed.
 
 **UI overrides (optional):**
-- This project ships a small set of "lightweight self-host" UI tweaks in `public/css/`.
+- `public/css/` hides UI for features this backend does not support.
+- `public/dettaglio/` is the Dettaglio Studio theme (light and dark): design tokens, component styles, self-hosted fonts, logo and icons.
 - In CI/CD (and optionally locally), we apply them after extracting `bw_web_builds`:
-  - `mkdir -p public/web-vault/css/ && cp public/css/vaultwarden.css public/web-vault/css/`
+  - `bash scripts/apply-web-vault-overrides.sh`
 
 > [!NOTE]
 > Migrating from separate frontend deployment? If you previously deployed the frontend separately to Cloudflare Pages, you can delete the `warden-frontend` Pages project and re-setup the router for the worker. The frontend is now bundled with the Worker and no longer requires a separate deployment.

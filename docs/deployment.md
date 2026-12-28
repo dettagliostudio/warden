@@ -77,10 +77,10 @@ This page covers the available deployment paths. Pick the one that fits your wor
    find public/web-vault -type f -name '*.map' -delete
    ```
 
-   **Optional:** Apply lightweight UI overrides to generate `public/web-vault/css/vaultwarden.css`:
+   **Optional:** Apply the UI overrides and the Dettaglio Studio theme:
 
    ```bash
-   mkdir -p public/web-vault/css/ && cp public/css/vaultwarden.css public/web-vault/css/
+   bash scripts/apply-web-vault-overrides.sh
    ```
 
 6. **Set up database and deploy the worker:**
