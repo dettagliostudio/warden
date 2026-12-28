@@ -28,6 +28,10 @@ ng-dropdown-panel div.ng-dropdown-panel-items div:has(> [title="DuckDuckGo"]),
 /* Passkey/WebAuthn login UI (newer builds, if present) */
 .vw-passkey-login,
 
+/* Organizations (not supported): "New organization" entries in the side nav and vault filter */
+bit-nav-item[route="/create-organization"],
+a[href$="/create-organization"],
+
 /* Org-related / enterprise UI */
 app-organization-plans > form > bit-section:nth-child(2),
 app-org-account form.ng-untouched:nth-child(5),
