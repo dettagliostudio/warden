@@ -946,7 +946,7 @@ pub async fn purge_vault(
         .master_password_hash
         .ok_or_else(|| AppError::BadRequest("Missing master password hash".to_string()))?;
 
-    let verification = user.verify_master_password(&provided_hash).await?;
+    let verification = user.reverify_master_password(&env, &provided_hash).await?;
 
     if !verification.is_valid() {
         return Err(AppError::Unauthorized("Invalid password".to_string()));

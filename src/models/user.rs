@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::d1_query;
+use crate::handlers::enforce_rate_limit;
 use crate::{crypto::verify_password, error::AppError};
 
 fn default_json_array_string() -> String {
@@ -133,6 +134,23 @@ impl User {
 
         row.map(|row| serde_json::from_value(row).map_err(|_| AppError::Internal))
             .transpose()
+    }
+
+    /// Re-check the master password of an already authenticated user, rate limited per
+    /// account so a stolen access token cannot be used to guess it.
+    pub async fn reverify_master_password(
+        &self,
+        env: &worker::Env,
+        provided_hash: &str,
+    ) -> Result<PasswordVerification, AppError> {
+        enforce_rate_limit(
+            env,
+            "LOGIN_RATE_LIMITER",
+            format!("reverify:{}", self.id),
+            "Too many password attempts. Please try again later.",
+        )
+        .await?;
+        self.verify_master_password(provided_hash).await
     }
 
     pub async fn verify_master_password(
@@ -322,13 +340,6 @@ struct RegisterMasterPasswordUnlock {
 
     #[serde(alias = "masterKeyWrappedUserKey")]
     key: String,
-}
-
-// For POST /accounts/password-hint request
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PasswordHintRequest {
-    pub email: String,
 }
 
 #[derive(Debug, Deserialize)]

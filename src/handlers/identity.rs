@@ -193,6 +193,8 @@ struct RememberJwtClaims {
     pub sub: String,
     pub user_uuid: String,
     pub iss: String,
+    /// Ties the token to the security stamp: password, KDF and key changes revoke it.
+    pub sstamp: String,
 }
 
 fn required_field(value: Option<&str>, name: &str) -> Result<String, AppError> {
@@ -425,6 +427,7 @@ fn generate_remember_token(env: &Env, user: &User, device: &Device) -> Result<St
         sub: device.identifier.clone(),
         user_uuid: user.id.clone(),
         iss: REMEMBER_TOKEN_ISSUER.to_string(),
+        sstamp: user.security_stamp.clone(),
     })
     .set_duration_and_issuance(&time_options, Duration::days(30))
     .set_not_before(now);
@@ -465,6 +468,7 @@ fn validate_remember_token(
     if remember_claims.iss != REMEMBER_TOKEN_ISSUER
         || remember_claims.sub.as_str() != device.identifier.as_str()
         || remember_claims.user_uuid.as_str() != user.id.as_str()
+        || remember_claims.sstamp != user.security_stamp
     {
         return Err(AppError::TwoFactorRequired(json_err_twofactor(
             twofactor_ids,
@@ -662,15 +666,7 @@ pub async fn token(
                             .run()
                             .await
                             .map_err(|_| AppError::Database)?;
-                            d1_query!(
-                                &db,
-                                "UPDATE devices SET twofactor_remember = NULL WHERE user_id = ?1",
-                                &user.id
-                            )
-                            .map_err(|_| AppError::Database)?
-                            .run()
-                            .await
-                            .map_err(|_| AppError::Database)?;
+                            Device::clear_twofactor_remember_by_user(&db, &user.id).await?;
                         } else {
                             return Err(AppError::BadRequest(
                                 "Recovery code is incorrect".to_string(),

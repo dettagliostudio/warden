@@ -10,6 +10,7 @@ use crate::{
     db,
     error::AppError,
     handlers::allow_totp_drift,
+    models::device::Device,
     models::twofactor::{
         DisableAuthenticatorData, DisableTwoFactorData, EnableAuthenticatorData, TwoFactor,
         TwoFactorType,
@@ -78,7 +79,7 @@ pub async fn get_authenticator(
         .ok_or_else(|| AppError::Unauthorized("User not found".to_string()))?;
     let user: User = serde_json::from_value(user_value).map_err(|_| AppError::Internal)?;
 
-    validate_password_or_otp(&user, &data).await?;
+    validate_password_or_otp(&env, &user, &data).await?;
 
     // Check if TOTP is already configured
     let existing: Option<Value> = db
@@ -126,6 +127,7 @@ pub async fn activate_authenticator(
     let user: User = serde_json::from_value(user_value).map_err(|_| AppError::Internal)?;
 
     validate_password_or_otp(
+        &env,
         &user,
         &PasswordOrOtpData {
             master_password_hash: data.master_password_hash,
@@ -162,13 +164,15 @@ pub async fn activate_authenticator(
     let allow_drift = allow_totp_drift(&env);
     let last_used_step = validate_totp(&data.token, &key, previous_last_used, allow_drift).await?;
 
-    // Delete existing TOTP and any remember-device tokens bound to it to avoid stale bypass
+    // Revoke remember-device tokens issued for the previous setup to avoid stale bypass
+    Device::clear_twofactor_remember_by_user(&db, &user_id).await?;
+
+    // Delete existing TOTP
     d1_query!(
         &db,
-        "DELETE FROM twofactor WHERE user_uuid = ?1 AND atype IN (?2, ?3)",
+        "DELETE FROM twofactor WHERE user_uuid = ?1 AND atype = ?2",
         &user_id,
-        TwoFactorType::Authenticator as i32,
-        TwoFactorType::Remember as i32
+        TwoFactorType::Authenticator as i32
     )
     .map_err(|_| AppError::Database)?
     .run()
@@ -234,6 +238,7 @@ pub async fn disable_twofactor(
     let user: User = serde_json::from_value(user_value).map_err(|_| AppError::Internal)?;
 
     validate_password_or_otp(
+        &env,
         &user,
         &PasswordOrOtpData {
             master_password_hash: data.master_password_hash,
@@ -243,6 +248,8 @@ pub async fn disable_twofactor(
     .await?;
 
     let type_ = data.r#type;
+
+    Device::clear_twofactor_remember_by_user(&db, &user_id).await?;
 
     // Delete the specified 2FA type
     d1_query!(
@@ -291,6 +298,7 @@ pub async fn disable_authenticator(
     let user: User = serde_json::from_value(user_value).map_err(|_| AppError::Internal)?;
 
     validate_password_or_otp(
+        &env,
         &user,
         &PasswordOrOtpData {
             master_password_hash: data.master_password_hash,
@@ -319,6 +327,8 @@ pub async fn disable_authenticator(
             "TOTP key does not match recorded value".to_string(),
         ));
     }
+
+    Device::clear_twofactor_remember_by_user(&db, &user_id).await?;
 
     d1_query!(&db, "DELETE FROM twofactor WHERE uuid = ?1", &tf.uuid)
         .map_err(|_| AppError::Database)?
@@ -370,7 +380,7 @@ pub async fn get_recover(
         .ok_or_else(|| AppError::Unauthorized("User not found".to_string()))?;
     let user: User = serde_json::from_value(user_value).map_err(|_| AppError::Internal)?;
 
-    validate_password_or_otp(&user, &data).await?;
+    validate_password_or_otp(&env, &user, &data).await?;
 
     Ok(Json(serde_json::json!({
         "code": user.totp_recover,
@@ -380,9 +390,13 @@ pub async fn get_recover(
 
 // Helper functions
 
-async fn validate_password_or_otp(user: &User, data: &PasswordOrOtpData) -> Result<(), AppError> {
+async fn validate_password_or_otp(
+    env: &Env,
+    user: &User,
+    data: &PasswordOrOtpData,
+) -> Result<(), AppError> {
     if let Some(ref password_hash) = data.master_password_hash {
-        let verification = user.verify_master_password(password_hash).await?;
+        let verification = user.reverify_master_password(env, password_hash).await?;
         if verification.is_valid() {
             return Ok(());
         }

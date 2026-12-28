@@ -28,8 +28,8 @@ use crate::{
         sync::Profile,
         user::{
             AvatarData, ChangeKdfRequest, ChangePasswordRequest, MasterPasswordUnlockData,
-            PasswordHintRequest, PasswordOrOtpData, PreloginKdfSettings, PreloginResponse,
-            ProfileData, RegisterRequest, RotateKeyRequest, User,
+            PasswordOrOtpData, PreloginKdfSettings, PreloginResponse, ProfileData, RegisterRequest,
+            RotateKeyRequest, User,
         },
     },
     notifications::{self, UpdateType},
@@ -346,12 +346,12 @@ pub async fn send_verification_email() -> Result<Json<String>, AppError> {
 /// POST /api/accounts/password-hint
 ///
 /// Bitwarden normally sends the master password hint via email. This project does not implement
-/// email delivery, so we return the hint directly.
+/// email delivery, and returning the hint in the response would disclose it (and whether the
+/// account exists) to anyone who knows the address, so it is never returned.
 #[worker::send]
 pub async fn password_hint(
     State(env): State<Arc<Env>>,
     headers: HeaderMap,
-    Json(payload): Json<PasswordHintRequest>,
 ) -> Result<Json<Value>, AppError> {
     enforce_ip_rate_limit(
         &env,
@@ -362,34 +362,9 @@ pub async fn password_hint(
     )
     .await?;
 
-    const NO_HINT: &str = "Sorry, you have no password hint...";
-
-    let db = db::get_db(&env)?;
-    let email = payload.email.to_lowercase();
-
-    let hint: Option<String> = db
-        .prepare("SELECT master_password_hint FROM users WHERE email = ?1")
-        .bind(&[email.into()])?
-        .first(Some("master_password_hint"))
-        .await
-        .map_err(|_| AppError::Database)?;
-
-    let hint = hint.and_then(|h| {
-        let trimmed = h.trim();
-        if trimmed.is_empty() {
-            None
-        } else {
-            Some(trimmed.to_string())
-        }
-    });
-
-    if let Some(hint) = hint {
-        return Err(AppError::BadRequest(format!(
-            "Your password hint is: {hint}"
-        )));
-    }
-
-    Err(AppError::BadRequest(NO_HINT.to_string()))
+    Err(AppError::BadRequest(
+        "Password hints are not available on this server.".to_string(),
+    ))
 }
 
 #[worker::send]
@@ -595,7 +570,7 @@ pub async fn delete_account(
         .master_password_hash
         .ok_or_else(|| AppError::BadRequest("Missing master password hash".to_string()))?;
 
-    let verification = user.verify_master_password(&provided_hash).await?;
+    let verification = user.reverify_master_password(&env, &provided_hash).await?;
 
     if !verification.is_valid() {
         return Err(AppError::Unauthorized("Invalid password".to_string()));
@@ -654,7 +629,7 @@ pub async fn post_password(
 
     // Verify the current master password
     let verification = user
-        .verify_master_password(&payload.master_password_hash)
+        .reverify_master_password(&env, &payload.master_password_hash)
         .await?;
 
     if !verification.is_valid() {
@@ -724,7 +699,7 @@ pub async fn post_rotatekey(
 
     // Verify the current master password
     let verification = user
-        .verify_master_password(&payload.old_master_key_authentication_hash)
+        .reverify_master_password(&env, &payload.old_master_key_authentication_hash)
         .await?;
 
     if !verification.is_valid() {
@@ -1044,7 +1019,7 @@ pub async fn post_kdf(
 
     // Verify the current master password
     let verification = user
-        .verify_master_password(&payload.master_password_hash)
+        .reverify_master_password(&env, &payload.master_password_hash)
         .await?;
 
     if !verification.is_valid() {
@@ -1142,7 +1117,7 @@ pub async fn post_sstamp(
         .master_password_hash
         .ok_or_else(|| AppError::BadRequest("Missing master password hash".to_string()))?;
 
-    let verification = user.verify_master_password(&provided_hash).await?;
+    let verification = user.reverify_master_password(&env, &provided_hash).await?;
     if !verification.is_valid() {
         return Err(AppError::Unauthorized("Invalid password".to_string()));
     }
@@ -1203,7 +1178,7 @@ async fn update_api_key(
         .master_password_hash
         .ok_or_else(|| AppError::BadRequest("Missing master password hash".to_string()))?;
 
-    let verification = user.verify_master_password(&provided_hash).await?;
+    let verification = user.reverify_master_password(&env, &provided_hash).await?;
     if !verification.is_valid() {
         return Err(AppError::BadRequest("Invalid password".to_string()));
     }
