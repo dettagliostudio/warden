@@ -1,8 +1,9 @@
 name = "warden-worker"
+account_id = "79454f0b5844a133cdeb6eb3dd8de5b5"
 main = "src/entry.js"
 compatibility_date = "2025-09-19"
 keep_vars = true
-workers_dev = false
+workers_dev = true
 preview_urls = false
 
 [durable_objects]
