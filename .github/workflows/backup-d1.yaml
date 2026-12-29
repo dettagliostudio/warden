@@ -3,9 +3,8 @@ permissions:
     contents: read
 
 on:
-    schedule:
-        # Run daily at UTC 04:00 (1 hour after the auto cleanup task)
-        - cron: "0 4 * * *"
+    # Scheduled backup disabled: no S3/WebDAV destination is configured.
+    # To re-enable it, add back: schedule: [{ cron: "0 4 * * *" }]
     workflow_dispatch:
         inputs:
             environment:
